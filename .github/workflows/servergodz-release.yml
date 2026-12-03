@@ -51,6 +51,8 @@ jobs:
             gh release upload "$TAG" "$n" -R "$GITHUB_REPOSITORY" --clobber
             gh release delete-asset "$TAG" "$f" -R "$GITHUB_REPOSITORY" -y
           done
+          # Checksum every release file, including ones renamed by an earlier (re)run.
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern 'ServerGodz-Support-*' --skip-existing
           sha256sum ServerGodz-Support-* > SHA256SUMS.txt
           gh release upload "$TAG" SHA256SUMS.txt -R "$GITHUB_REPOSITORY" --clobber
           gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --prerelease=false --latest \
