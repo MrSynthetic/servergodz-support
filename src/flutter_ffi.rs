@@ -1024,6 +1024,12 @@ pub fn main_get_error() -> String {
 }
 
 pub fn main_set_option(key: String, value: String) -> hbb_common::anyhow::Result<()> {
+    if key == crate::servergodz::OPTION_ENROLL_TOKEN {
+        // Android: personal APK token handed over from the Flutter asset.
+        config::Config::set_option(key, value);
+        crate::servergodz::mark_customer_mode();
+        return Ok(());
+    }
     if key == "2fa"
         || key == keys::OPTION_ENABLE_TRUSTED_DEVICES
         || key == keys::OPTION_TRUSTED_DEVICE_EXPIRATION
@@ -2555,7 +2561,8 @@ pub fn main_support_remove_wallpaper() -> bool {
 }
 
 pub fn is_incoming_only() -> SyncReturn<bool> {
-    SyncReturn(config::is_incoming_only())
+    // ServerGodz Support: customer devices only share their screen.
+    SyncReturn(config::is_incoming_only() || crate::servergodz::is_customer_device())
 }
 
 pub fn is_outgoing_only() -> SyncReturn<bool> {

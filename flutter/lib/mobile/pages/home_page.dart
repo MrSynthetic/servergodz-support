@@ -8,6 +8,7 @@ import '../../common/widgets/chat_page.dart';
 import '../../models/platform_model.dart';
 import '../../models/state_model.dart';
 import 'connection_page.dart';
+import '../../servergodz_help.dart';
 
 abstract class PageShape extends Widget {
   final String title = "";
@@ -47,6 +48,15 @@ class HomePageState extends State<HomePage> {
 
   void initPages() {
     _pages.clear();
+    // ServerGodz Support: a customer's phone only shares its screen. Open on
+    // "Share screen" (start service, ID and password), with Help for tickets
+    // and Chat for the live session. No Connection tab.
+    if (isAndroid && bind.isIncomingOnly()) {
+      _pages.addAll([ServerPage(), ServerGodzHelpPage()]);
+      _chatPageTabIndex = _pages.length;
+      _pages.addAll([ChatPage(type: ChatPageType.mobileMain), SettingsPage()]);
+      return;
+    }
     if (!bind.isIncomingOnly()) {
       _pages.add(ConnectionPage(
         appBarActions: [],

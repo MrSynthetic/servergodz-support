@@ -24,6 +24,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
 import '../widgets/button.dart';
+import '../../servergodz_help.dart';
 
 class DesktopHomePage extends StatefulWidget {
   const DesktopHomePage({Key? key}) : super(key: key);
@@ -113,6 +114,15 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     ];
     if (isIncomingOnly) {
       children.addAll([
+        // ServerGodz Support: customers can message ServerGodz from here.
+        Align(
+          alignment: Alignment.center,
+          child: ElevatedButton.icon(
+            icon: const Icon(Icons.support_agent),
+            label: const Text('Get help from ServerGodz'),
+            onPressed: () => showServerGodzHelpDialog(context),
+          ),
+        ).marginOnly(top: 8, bottom: 4),
         Divider(),
         OnlineStatusWidget(
           onSvcStatusChanged: () {

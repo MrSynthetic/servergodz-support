@@ -21,6 +21,7 @@
 //!    which links it to the customer's account and the access mode the customer
 //!    chose (unattended or ask-every-time).
 
+use base::message_proto::LoginRequest;
 use hbb_common::{
     base64::{engine::general_purpose::STANDARD, Engine as _},
     config::{Config, LocalConfig},
@@ -28,7 +29,6 @@ use hbb_common::{
     sodiumoxide::crypto::sign,
     tokio::time::Instant,
 };
-use base::message_proto::LoginRequest;
 use serde_json::{json, Value};
 use std::sync::Mutex;
 
@@ -41,6 +41,9 @@ pub const OPTION_ALLOW_FOREIGN: &str = "sg-allow-foreign";
 pub const OPTION_ENROLL_TOKEN: &str = "sg-enroll-token";
 pub const OPTION_ENROLLED: &str = "sg-enrolled";
 pub const OPTION_CUSTOMER_NAME: &str = "sg-customer-name";
+pub const OPTION_ENROLL_FAILED: &str = "sg-enroll-failed";
+/// Lets the app post help requests to the customer's support inbox.
+pub const OPTION_DEVICE_TOKEN: &str = "sg-device-token";
 
 fn now_secs() -> i64 {
     std::time::SystemTime::now()
@@ -68,7 +71,12 @@ pub fn login_allowed(lr: &LoginRequest, challenge: &str) -> bool {
     if foreign_allowed() {
         return true;
     }
-    let ok = verify_proof(&lr.sg_controller_proof, &Config::get_id(), &lr.my_id, challenge);
+    let ok = verify_proof(
+        &lr.sg_controller_proof,
+        &Config::get_id(),
+        &lr.my_id,
+        challenge,
+    );
     if !ok {
         log::warn!(
             "ServerGodz: refused connection from {} ({}): no valid dashboard proof",
@@ -199,7 +207,9 @@ pub async fn maybe_enroll(api: &str) {
     let Some(token) = pending_token() else {
         return;
     };
-    if Config::get_option(OPTION_ENROLLED) == token {
+    if Config::get_option(OPTION_ENROLLED) == token
+        || Config::get_option(OPTION_ENROLL_FAILED) == token
+    {
         return;
     }
     let id = Config::get_id();
@@ -223,12 +233,7 @@ pub async fn maybe_enroll(api: &str) {
     info["token"] = json!(token);
     info["password"] = json!(password);
     info["salt"] = json!(Config::get_salt());
-    let resp = match crate::post_request(
-        format!("{api}/api/sg/enroll"),
-        info.to_string(),
-        "",
-    )
-    .await
+    let resp = match crate::post_request(format!("{api}/api/sg/enroll"), info.to_string(), "").await
     {
         Ok(r) => r,
         Err(e) => {
@@ -244,7 +249,7 @@ pub async fn maybe_enroll(api: &str) {
         log::warn!("ServerGodz: enrollment refused: {err}");
         if v["final"].as_bool() == Some(true) {
             // Token unknown, revoked or already used by another device: stop retrying.
-            Config::set_option(OPTION_ENROLLED.to_owned(), token);
+            Config::set_option(OPTION_ENROLL_FAILED.to_owned(), token);
         }
         return;
     }
@@ -258,15 +263,54 @@ pub async fn maybe_enroll(api: &str) {
     let unattended = v["mode"].as_str() == Some("unattended");
     if unattended {
         Config::set_option("approve-mode".to_owned(), "password".to_owned());
-        Config::set_option("verification-method".to_owned(), "use-permanent-password".to_owned());
+        Config::set_option(
+            "verification-method".to_owned(),
+            "use-permanent-password".to_owned(),
+        );
     } else {
         Config::set_option("approve-mode".to_owned(), "click".to_owned());
     }
     if let Some(name) = v["customer"].as_str() {
         Config::set_option(OPTION_CUSTOMER_NAME.to_owned(), name.to_owned());
     }
+    if let Some(device_token) = v["device_token"].as_str() {
+        Config::set_option(OPTION_DEVICE_TOKEN.to_owned(), device_token.to_owned());
+    }
     Config::set_option(OPTION_ENROLLED.to_owned(), token);
-    log::info!("ServerGodz: device enrolled ({})", if unattended { "unattended" } else { "attended" });
+    mark_customer_mode();
+    log::info!(
+        "ServerGodz: device enrolled ({})",
+        if unattended { "unattended" } else { "attended" }
+    );
+}
+
+/// A customer's device: linked to a ServerGodz account, or a personal download
+/// about to link itself. It only shares its screen; it never connects out, so
+/// the app hides the "Connect" side (desktop: compact ID/password window;
+/// Android: opens on "Share screen" with a Help tab, no Connection tab).
+pub fn is_customer_device() -> bool {
+    let enrolled = |v: String| !v.is_empty();
+    if enrolled(Config::get_option(OPTION_ENROLLED)) {
+        return true;
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    if enrolled(crate::ui_interface::get_option(OPTION_ENROLLED)) {
+        return true;
+    }
+    match pending_token() {
+        Some(t) => Config::get_option(OPTION_ENROLL_FAILED) != t,
+        None => false,
+    }
+}
+
+/// Switches the core to incoming-only (no outgoing sessions) on customer devices.
+pub fn mark_customer_mode() {
+    if is_customer_device() {
+        hbb_common::config::HARD_SETTINGS
+            .write()
+            .unwrap()
+            .insert("conn-type".to_owned(), "incoming".to_owned());
+    }
 }
 
 #[cfg(test)]
@@ -280,8 +324,10 @@ mod tests {
             Some("AB12CD34EF56GH78JK")
         );
         assert_eq!(
-            token_from_name("C:\\Users\\x\\Downloads\\ServerGodz-Support-sgenroll-ab12cd34ef56gh78jk (1).exe")
-                .as_deref(),
+            token_from_name(
+                "C:\\Users\\x\\Downloads\\ServerGodz-Support-sgenroll-ab12cd34ef56gh78jk (1).exe"
+            )
+            .as_deref(),
             Some("AB12CD34EF56GH78JK")
         );
         assert_eq!(token_from_name("ServerGodz-Support-1.5.3-x86_64.exe"), None);

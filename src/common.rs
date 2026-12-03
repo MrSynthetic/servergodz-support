@@ -2526,6 +2526,7 @@ pub fn apply_servergodz_client_config() {
 
 pub fn load_custom_client() {
     apply_servergodz_client_config();
+    crate::servergodz::mark_customer_mode();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
