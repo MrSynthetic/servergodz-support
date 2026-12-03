@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Download the installers of a ServerGodz Support release into the signer's
+# template folder, checking each against the release's SHA256SUMS.txt.
+# Usage: sg-signer-fetch <release-tag>      e.g. sg-signer-fetch sg-1.5.3-2
+set -euo pipefail
+TAG="${1:?release tag}"
+REPO="MrSynthetic/servergodz-support"
+DEST=/var/lib/sg-signer/templates
+BASE="https://github.com/$REPO/releases/download/$TAG"
+VER=$(printf '%s' "$TAG" | sed -E 's/^sg-([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+cd "$T"
+curl -fsSL -o SHA256SUMS.txt "$BASE/SHA256SUMS.txt"
+declare -A MAP=(
+  ["ServerGodz-Support-$VER-x86_64.exe"]=windows-x86_64.exe
+  ["ServerGodz-Support-$VER-x86_64.AppImage"]=linux-x86_64.AppImage
+  ["ServerGodz-Support-$VER-universal-signed.apk"]=android-universal.apk
+)
+for f in "${!MAP[@]}"; do
+  curl -fsSL -o "$f" "$BASE/$f"
+  grep -F "  $f" SHA256SUMS.txt | sha256sum -c -
+done
+install -d -m 755 "$DEST"
+for f in "${!MAP[@]}"; do install -m 644 "$f" "$DEST/${MAP[$f]}.new"; mv -f "$DEST/${MAP[$f]}.new" "$DEST/${MAP[$f]}"; done
+echo "$TAG" > "$DEST/RELEASE"
+python3 -c "import zipfile,sys; z=zipfile.ZipFile('$DEST/android-universal.apk'); sys.exit(0 if 'assets/flutter_assets/assets/sg_enroll.txt' in z.namelist() else 'APK has no enrollment placeholder')"
+echo "templates updated to $TAG"

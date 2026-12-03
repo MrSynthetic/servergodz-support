@@ -248,12 +248,15 @@ pub async fn maybe_enroll(api: &str) {
         }
         return;
     }
+    // The password is always stored; whether it is accepted is decided by
+    // approve-mode, which the dashboard can change later (customer's choice):
+    // "password" = unattended, "click" = the customer must accept each time.
+    if !Config::set_permanent_password(&password) {
+        log::error!("ServerGodz: could not set the managed password");
+        return;
+    }
     let unattended = v["mode"].as_str() == Some("unattended");
     if unattended {
-        if !Config::set_permanent_password(&password) {
-            log::error!("ServerGodz: could not set the managed password");
-            return;
-        }
         Config::set_option("approve-mode".to_owned(), "password".to_owned());
         Config::set_option("verification-method".to_owned(), "use-permanent-password".to_owned());
     } else {
