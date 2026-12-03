@@ -41,7 +41,16 @@ fn get_custom_server_from_config_string(s: &str) -> ResultType<CustomServer> {
     }
 }
 
+/// ServerGodz Support: server settings are compiled in. Settings smuggled in
+/// through a renamed exe (`host=...,key=...`) or `--config` strings are ignored,
+/// so nobody can point a ServerGodz client at another server.
 pub fn get_custom_server_from_string(s: &str) -> ResultType<CustomServer> {
+    let _ = s;
+    bail!("custom server strings are disabled in ServerGodz Support")
+}
+
+#[allow(dead_code)]
+fn upstream_get_custom_server_from_string(s: &str) -> ResultType<CustomServer> {
     let s = if s.to_lowercase().ends_with(".exe.exe") {
         &s[0..s.len() - 8]
     } else if s.to_lowercase().ends_with(".exe") {
@@ -114,6 +123,7 @@ pub fn get_custom_server_from_string(s: &str) -> ResultType<CustomServer> {
 
 #[cfg(test)]
 mod test {
+    use super::upstream_get_custom_server_from_string as get_custom_server_from_string;
     use super::*;
 
     #[test]

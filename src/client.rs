@@ -4846,10 +4846,25 @@ async fn send_login(
     trust: &mut crate::trusted_devices::client::Session,
     peer: &mut Stream,
 ) -> ResultType<()> {
-    let msg_out = lc
+    let mut msg_out = lc
         .read()
         .unwrap()
         .create_login_msg(os_username, os_password, password);
+    // ServerGodz Support: ask the dashboard to vouch for this connection, so a
+    // ServerGodz-managed device accepts it. Without a dashboard sign-in this is
+    // skipped and the login goes out exactly like stock RustDesk.
+    {
+        let (target_id, challenge) = {
+            let lc = lc.read().unwrap();
+            (lc.id.clone(), lc.hash.challenge.clone())
+        };
+        let target_id = target_id.split('@').next().unwrap_or_default().to_owned();
+        if let Some(proof) =
+            crate::servergodz::fetch_controller_proof(&target_id, &challenge).await
+        {
+            msg_out.mut_login_request().sg_controller_proof = proof.into();
+        }
+    }
     let msg_out = trust.login(msg_out).await?;
     peer.send(&msg_out).await
 }

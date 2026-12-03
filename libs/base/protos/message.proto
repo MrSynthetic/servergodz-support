@@ -86,6 +86,9 @@ message LoginRequest {
   string avatar = 17;
   bytes trusted_device_v2_token = 18;
   bool trusted_device_v2_supported = 19;
+  // ServerGodz Support: dashboard-signed proof that the controller is a
+  // ServerGodz technician. Stock RustDesk never sets it.
+  bytes sg_controller_proof = 1001;
 }
 
 message Terminal {

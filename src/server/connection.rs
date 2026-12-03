@@ -2987,6 +2987,16 @@ impl Connection {
             if !self.check_id_whitelist().await {
                 return false;
             }
+            // ServerGodz Support: only the ServerGodz dashboard may open sessions
+            // on a managed device (unless it has allowed other RustDesk apps).
+            if !crate::servergodz::login_allowed(&lr, &self.hash.challenge) {
+                self.send_login_error(
+                    "This device is managed by ServerGodz. Only ServerGodz Support can connect to it.",
+                )
+                .await;
+                sleep(1.).await;
+                return false;
+            }
             match lr.union {
                 Some(login_request::Union::FileTransfer(ft)) => {
                     if !Self::permission(

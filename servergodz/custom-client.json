@@ -9,7 +9,9 @@
     "hide-server-settings": "Y",
     "hide-proxy-settings": "Y",
     "hide-websocket-settings": "Y",
-    "allow-deep-link-server-settings": "N"
+    "allow-deep-link-server-settings": "N",
+    "api-server": "https://servergodz.co.uk/rd",
+    "allow-deep-link-password": "Y"
   },
   "default-settings": {
     "theme": "dark"

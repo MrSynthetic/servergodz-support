@@ -116,6 +116,8 @@ async fn start_hbbs_sync_async() {
                     *PRO.lock().unwrap() = false;
                     continue;
                 }
+                // ServerGodz Support: link a personal download to its customer account.
+                crate::servergodz::maybe_enroll(url.trim_end_matches("/api/heartbeat")).await;
                 if config::option2bool("stop-service", &Config::get_option("stop-service")) {
                     continue;
                 }
