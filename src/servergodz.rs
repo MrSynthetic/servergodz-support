@@ -127,11 +127,8 @@ pub async fn fetch_controller_proof(target_id: &str, challenge: &str) -> Option<
         "controller_id": Config::get_id(),
         "challenge": challenge,
     });
-    let fut = crate::post_request(
-        format!("{api}/api/sg/proof"),
-        body.to_string(),
-        &format!("Authorization: Bearer {token}"),
-    );
+    let header = format!("Authorization: Bearer {token}");
+    let fut = crate::post_request(format!("{api}/api/sg/proof"), body.to_string(), &header);
     match hbb_common::tokio::time::timeout(std::time::Duration::from_secs(8), fut).await {
         Ok(Ok(resp)) => {
             let v: Value = serde_json::from_str(&resp).ok()?;
