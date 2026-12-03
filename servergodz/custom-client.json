@@ -1,0 +1,17 @@
+{
+  "app-name": "ServerGodzSupport",
+  "override-settings": {
+    "custom-rendezvous-server": "desk.servergodz.co.uk",
+    "relay-server": "desk.servergodz.co.uk",
+    "key": "MaMStwTS5LG8L0gRftI8xp8FGdGt1EFG4fswzIuys8Y=",
+    "enable-check-update": "N",
+    "allow-auto-update": "N",
+    "hide-server-settings": "Y",
+    "hide-proxy-settings": "Y",
+    "hide-websocket-settings": "Y",
+    "allow-deep-link-server-settings": "N"
+  },
+  "default-settings": {
+    "theme": "dark"
+  }
+}

@@ -1,0 +1,63 @@
+name: ServerGodz Support release
+
+# Builds the ServerGodz Support client (Windows, Linux, Android) and publishes it
+# as a GitHub release. Run it from the Actions tab: "Run workflow", give a tag
+# such as sg-1.5.3-1. Server address, key and branding come from
+# servergodz/custom-client.json and are compiled in.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. sg-1.5.3-1)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: servergodz-release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/flutter-build.yml
+    secrets: inherit
+    with:
+      upload-artifact: true
+      upload-tag: ${{ inputs.tag }}
+      publish-update-metadata: false
+
+  brand-release:
+    needs: [build]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Rename release files and publish
+        run: |
+          set -euo pipefail
+          mkdir dl && cd dl
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" --pattern 'rustdesk-*'
+          ls -la
+          for f in rustdesk-*; do
+            [ -f "$f" ] || continue
+            case "$f" in *.sbom.json) continue;; esac
+            n="ServerGodz-Support-${f#rustdesk-}"
+            mv "$f" "$n"
+            gh release upload "$TAG" "$n" -R "$GITHUB_REPOSITORY" --clobber
+            gh release delete-asset "$TAG" "$f" -R "$GITHUB_REPOSITORY" -y
+          done
+          sha256sum ServerGodz-Support-* > SHA256SUMS.txt
+          gh release upload "$TAG" SHA256SUMS.txt -R "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --prerelease=false --latest \
+            --title "ServerGodz Support $TAG" \
+            --notes "ServerGodz Support remote desktop client, preconfigured for desk.servergodz.co.uk.
+
+          Windows: ServerGodz-Support-*-x86_64.exe (run without installing) or .msi (install). Unsigned for now, so Windows SmartScreen may ask you to click More info, then Run anyway.
+          Linux: .deb, .rpm or .AppImage. Android: the -signed.apk for your device (universal works everywhere).
+
+          Built from this repository (a fork of RustDesk, AGPL-3.0). Source code is available here."

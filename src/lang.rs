@@ -277,6 +277,13 @@ pub fn translate_locale(name: String, locale: &str) -> String {
                 && name != "powered_by_me"
             {
                 let app_name = crate::get_app_name();
+                // ServerGodz Support: the internal name has no space (Windows service
+                // and exe names), but people should read "ServerGodz Support".
+                let app_name = if app_name == "ServerGodzSupport" {
+                    "ServerGodz Support".to_owned()
+                } else {
+                    app_name
+                };
                 if !app_name.contains("RustDesk") {
                     s = s.replace("RustDesk", &app_name);
                 } else {

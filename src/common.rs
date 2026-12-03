@@ -2515,7 +2515,17 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// ServerGodz Support: built-in branding, server and locked settings.
+/// Applied on every start, before any (signed) custom.txt, so the client always
+/// talks to the ServerGodz server even without a custom.txt next to the binary.
+const SERVERGODZ_CLIENT_CONFIG: &str = include_str!("../servergodz/custom-client.json");
+
+pub fn apply_servergodz_client_config() {
+    apply_custom_client_json(SERVERGODZ_CLIENT_CONFIG.as_bytes());
+}
+
 pub fn load_custom_client() {
+    apply_servergodz_client_config();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -2614,6 +2624,7 @@ pub fn get_dst_align_rgba() -> usize {
 }
 
 pub fn read_custom_client(config: &str) {
+    apply_servergodz_client_config();
     let Ok(data) = decode64(config) else {
         log::error!("Failed to decode custom client config");
         return;
@@ -2627,8 +2638,12 @@ pub fn read_custom_client(config: &str) {
         log::error!("Failed to dec custom client config");
         return;
     };
+    apply_custom_client_json(&data);
+}
+
+fn apply_custom_client_json(data: &[u8]) {
     let Ok(mut data) =
-        serde_json::from_slice::<std::collections::HashMap<String, serde_json::Value>>(&data)
+        serde_json::from_slice::<std::collections::HashMap<String, serde_json::Value>>(data)
     else {
         log::error!("Failed to parse custom client config");
         return;

@@ -1,7 +1,7 @@
 [Desktop Entry]
-Name=RustDesk
+Name=ServerGodz Support
 NoDisplay=true
-MimeType=x-scheme-handler/rustdesk;
+MimeType=x-scheme-handler/servergodzsupport;
 TryExec=rustdesk
 Exec=rustdesk %u
 Icon=rustdesk
