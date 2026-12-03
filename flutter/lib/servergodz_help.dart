@@ -11,7 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:window_manager/window_manager.dart';
 
-import 'common.dart';
+import 'common.dart' show MyTheme;
 import 'mobile/pages/home_page.dart';
 import 'models/platform_model.dart';
 
